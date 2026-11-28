@@ -1,222 +1,1178 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>NEXUS OSINT Command Center</title>
-  <meta name="theme-color" content="#0a0a0f">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="NEXUS OSINT">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0a0f' stroke='%2300ff87' stroke-width='1.5'/%3E%3Ccircle cx='32' cy='32' r='19' fill='none' stroke='%2360efff' stroke-width='1.2'/%3E%3Cpath d='M20 42 L32 14 L44 42 M25.5 32 H38.5' fill='none' stroke='%2300ff87' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='32' cy='32' r='3.2' fill='%23ff0080'/%3E%3C/svg%3E" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0a0f' stroke='%2300ff87' stroke-width='1.5'/%3E%3Ccircle cx='32' cy='32' r='19' fill='none' stroke='%2360efff' stroke-width='1.2'/%3E%3Cpath d='M20 42 L32 14 L44 42 M25.5 32 H38.5' fill='none' stroke='%2300ff87' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='32' cy='32' r='3.2' fill='%23ff0080'/%3E%3C/svg%3E">
-  <script src="https://cdn.tailwindcss.com"></script>
-  <style>
-    :root {
-      --neon-green: #00ff87;
-      --neon-cyan: #60efff;
-      --neon-pink: #ff0080;
-      --neon-yellow: #ffcc00;
-      --bg: #0a0a0f;
-    }
-    body { background: var(--bg); color: #e2e8f0; font-family: 'JetBrains Mono', 'Fira Code', monospace, system-ui; overflow-x: hidden; }
-    canvas#particles { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
-    .content { position: relative; z-index: 1; }
-    .glow { text-shadow: 0 0 8px var(--neon-cyan), 0 0 16px var(--neon-green); }
-    .card-glow:hover { box-shadow: 0 0 20px rgba(0,255,135,0.3), inset 0 0 10px rgba(96,239,255,0.1); border-color: var(--neon-green) !important; }
-    .nexus-stamp { display: flex; align-items: center; justify-content: space-between; padding: 0.5rem 0; }
-    .nexus-chip { font-size: 0.65rem; letter-spacing: 0.1em; color: var(--neon-yellow); opacity: 0.8; }
-    input:focus { outline: none; box-shadow: 0 0 0 2px var(--neon-cyan); }
-    .pulse { animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
-    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
-    ::-webkit-scrollbar { width: 6px; }
-    ::-webkit-scrollbar-track { background: #111; }
-    ::-webkit-scrollbar-thumb { background: var(--neon-green); border-radius: 3px; }
-  </style>
-</head>
-<body class="bg-[#0a0a0f] text-slate-200 min-h-screen">
-  <canvas id="particles"></canvas>
-  <div class="content min-h-screen">
-    <!-- GATE -->
-    <div id="gate" class="flex items-center justify-center min-h-screen p-4">
-      <div class="w-full max-w-md p-8 bg-black/70 border border-[#00ff87]/40 rounded-lg backdrop-blur-md shadow-[0_0_40px_rgba(0,255,135,0.15)]">
-        <header class="nexus-stamp mb-6">
-          <div>
-            <div class="nexus-chip">DoubleA · AntManThePro</div>
-            <h1 class="text-4xl font-black tracking-tighter text-transparent bg-clip-text bg-gradient-to-r from-[#00ff87] to-[#60efff]">NEXUS</h1>
-            <p class="text-xs text-[#60efff]/70 mt-0.5">NExtended Xperimental USers</p>
-          </div>
-          <svg width="56" height="56" viewBox="0 0 64 64" aria-label="NEXUS sigil">
-            <rect width="64" height="64" rx="14" fill="#0a0a0f" stroke="#00ff87" stroke-width="1.5"/>
-            <circle cx="32" cy="32" r="19" fill="none" stroke="#60efff" stroke-width="1.2"/>
-            <path d="M20 42 L32 14 L44 42 M25.5 32 H38.5" fill="none" stroke="#00ff87" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-            <circle cx="32" cy="32" r="3.2" fill="#ff0080"/>
-          </svg>
-        </header>
-        <h2 class="text-xl font-bold mb-1 tracking-widest text-[#ffcc00]">OSINT.COMMAND</h2>
-        <p class="text-sm text-slate-400 mb-6">Authorization required. Field node active.</p>
-        <form id="unlockForm">
-          <input id="passInput" type="password" placeholder="Passphrase..." class="w-full bg-black/80 border border-[#60efff]/40 text-[#00ff87] px-4 py-3 mb-4 rounded focus:border-[#00ff87] transition-all" autofocus autocomplete="off">
-          <p id="errorMsg" class="text-[#ff0080] text-xs mb-3 hidden pulse">ACCESS DENIED. Trace logged.</p>
-          <button type="submit" class="w-full bg-[#00ff87]/10 border border-[#00ff87] text-[#00ff87] hover:bg-[#00ff87] hover:text-black py-3 font-bold uppercase tracking-wider transition-all duration-200">
-            Authenticate
-          </button>
-        </form>
-        <p class="text-[10px] text-slate-600 mt-6 text-center">Client-side gate · Session persists</p>
-      </div>
-    </div>
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Nexus OSINT Command Center</title>
+    <meta name="description" content="A local directory of public OSINT resources. No target collection." />
+    <link rel="icon" type="image/x-icon" href="./favicon.ico" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./favicon-192.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="./favicon-512.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+    <link rel="manifest" href="./manifest.json" />
+    <meta name="theme-color" content="#0a0a0f" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --background: 240 16% 4%;
+        --foreground: 210 20% 90%;
+        --border: 240 12% 16%;
+        --card: 240 14% 7%;
+        --card-foreground: 210 20% 90%;
+        --muted: 240 12% 12%;
+        --muted-foreground: 215 14% 62%;
+        --neon: #00ff87;
+        --neon-cyan: #60efff;
+        --neon-pink: #ff0080;
+        --neon-yellow: #ffcc00;
+        --signal: #60efff;
+        --destructive: #ff0080;
+        --accent: 160 60% 10%;
+      }
+      * { box-sizing: border-box; }
+      html { color-scheme: dark; }
+      body {
+        margin: 0;
+        background: #0a0a0f;
+        color: hsl(var(--foreground));
+        font-family: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+        font-size: 16px;
+        line-height: 1.5;
+        -webkit-text-size-adjust: 100%;
+        overflow-x: hidden;
+      }
+      #particles { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+      #root { position: relative; z-index: 1; }
+      a { color: inherit; }
+      button { font: inherit; color: inherit; background: none; cursor: pointer; }
+      input, select, textarea { font: inherit; color: hsl(var(--foreground)); }
+      input::placeholder, textarea::placeholder { color: hsl(var(--muted-foreground)); opacity: 1; }
+      input:focus, textarea:focus, select:focus { outline: none; box-shadow: 0 0 0 2px var(--neon-cyan); }
+      ::-webkit-scrollbar { width: 6px; height: 6px; }
+      ::-webkit-scrollbar-track { background: #111; }
+      ::-webkit-scrollbar-thumb { background: var(--neon); border-radius: 3px; }
+      .mono { font-family: "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+      .eyebrow {
+        font-family: "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.14em;
+        color: var(--neon);
+      }
+      .eyebrow-muted {
+        font-family: "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.14em;
+        color: hsl(var(--muted-foreground));
+      }
+      .muted { color: hsl(var(--muted-foreground)); }
+      .copper { color: var(--neon); }
+      .signal { color: var(--signal); }
+      .destructive { color: var(--destructive); }
+      .nx-wrap { overflow-wrap: anywhere; word-break: break-word; }
+      .tabular { font-variant-numeric: tabular-nums lining-nums; }
+      .pulse { animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+      @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+      .sr-only {
+        position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+        overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+      }
+      .sr-only:focus {
+        position: absolute; left: 1rem; top: 1rem; z-index: 50; width: auto; height: auto;
+        padding: 0.5rem 0.75rem; margin: 0; overflow: visible; clip: auto; white-space: normal;
+        background: hsl(var(--card)); border: 1px solid hsl(var(--border));
+      }
+      .topbar { height: 2px; background: linear-gradient(90deg, var(--neon), var(--neon-cyan), var(--neon-pink)); }
+      .btn {
+        border: 1px solid hsl(var(--border));
+        padding: 0.5rem 0.75rem;
+        font-size: 0.875rem;
+        background: transparent;
+        white-space: nowrap;
+        border-radius: 0.375rem;
+      }
+      .btn:hover { border-color: hsl(var(--muted-foreground)); }
+      .btn-copper { border-color: var(--neon); color: var(--neon); }
+      .btn-copper:hover { border-color: var(--neon); background: rgba(0, 255, 135, 0.08); }
+      .btn-lock { border-color: rgba(255, 0, 128, 0.5); color: var(--neon-pink); }
+      .btn-lock:hover { border-color: var(--neon-pink); background: rgba(255, 0, 128, 0.12); }
+      .btn-primary {
+        background: var(--neon);
+        color: #000;
+        font-weight: 600;
+        border: 1px solid var(--neon);
+      }
+      .btn-primary:hover { background: rgba(0, 255, 135, 0.85); }
+      .btn:disabled, .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+      .field {
+        width: 100%;
+        border: 1px solid hsl(var(--border));
+        background: hsl(var(--card));
+        padding: 0.5rem 0.75rem;
+        font-size: 0.875rem;
+        outline: none;
+        border-radius: 0.375rem;
+      }
+      .field:focus-visible { border-color: var(--neon-cyan); }
+      textarea.field { min-height: 7rem; resize: vertical; }
+      select.field { width: auto; }
+      /* Lock screen */
+      .lock-wrap {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2.5rem 1rem;
+      }
+      .lock-card {
+        width: 100%; max-width: 28rem;
+        border: 1px solid rgba(0, 255, 135, 0.4);
+        background: rgba(0, 0, 0, 0.7);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        border-radius: 0.5rem;
+        box-shadow: 0 0 40px rgba(0, 255, 135, 0.15);
+      }
+      .lock-body { padding: 1.5rem; }
+      @media (min-width: 640px) { .lock-body { padding: 2rem; } }
+      .gate-stamp { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 0.75rem; }
+      .nexus-chip { font-family: "JetBrains Mono", "IBM Plex Mono", ui-monospace, monospace; font-size: 0.65rem; letter-spacing: 0.1em; color: var(--neon-yellow); opacity: 0.8; margin: 0; }
+      .nexus-wordmark {
+        margin: 0.25rem 0 0;
+        font-family: "JetBrains Mono", "IBM Plex Mono", ui-monospace, monospace;
+        font-size: 2.25rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1;
+        background: linear-gradient(90deg, var(--neon), var(--neon-cyan));
+        -webkit-background-clip: text; background-clip: text; color: transparent;
+      }
+      .gate-sub { margin: 0.25rem 0 0; font-size: 0.75rem; color: rgba(96, 239, 255, 0.7); }
+      .sigil { flex-shrink: 0; }
+      .gate-command { margin: 0.75rem 0 0; font-size: 1.25rem; font-weight: 700; letter-spacing: 0.14em; color: var(--neon-yellow); }
+      .lock-body .eyebrow { margin: 1rem 0 0; }
+      .lock-body h1 { margin: 0.5rem 0 0; font-size: 1.25rem; font-weight: 600; letter-spacing: -0.01em; }
+      .lock-body p.sub { margin: 0.5rem 0 0; font-size: 0.875rem; color: hsl(var(--muted-foreground)); }
+      .lock-body form { margin-top: 1.5rem; }
+      .lock-body label {
+        font-family: "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.14em;
+        color: hsl(var(--muted-foreground));
+      }
+      .lock-body .field { margin-top: 0.5rem; background: rgba(0, 0, 0, 0.8); border-color: rgba(96, 239, 255, 0.4); color: var(--neon); }
+      .lock-error { margin: 0.75rem 0 0; font-size: 0.875rem; color: var(--destructive); }
+      .lock-body .btn-primary { margin-top: 1rem; width: 100%; text-transform: uppercase; letter-spacing: 0.08em; }
+      .lock-body .btn { margin-top: 0.75rem; width: 100%; }
+      /* Header */
+      .site-header { position: sticky; top: 0; z-index: 30; background: hsl(var(--background) / 0.92); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid rgba(0, 255, 135, 0.2); }
+      .header-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; padding: 0.75rem 1rem; }
+      .brand { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.5rem; min-width: 0; cursor: pointer; user-select: none; }
+      .brand .name {
+        font-family: "JetBrains Mono", "IBM Plex Mono", ui-monospace, monospace;
+        font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em;
+        background: linear-gradient(90deg, var(--neon), var(--neon-cyan), var(--neon-pink));
+        -webkit-background-clip: text; background-clip: text; color: transparent;
+      }
+      .brand .sub { font-size: 0.875rem; color: rgba(96, 239, 255, 0.7); }
+      .header-spacer { flex: 1; }
+      .session-timer { font-family: "JetBrains Mono", "IBM Plex Mono", ui-monospace, monospace; font-size: 0.875rem; color: var(--neon-yellow); margin: 0; }
+      .live-badge {
+        display: inline-flex; align-items: center; gap: 0.35rem; margin: 0;
+        font-family: "JetBrains Mono", "IBM Plex Mono", ui-monospace, monospace;
+        font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--neon);
+      }
+      .live-dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--neon); box-shadow: 0 0 8px var(--neon); }
+      .egg-line { display: none; flex-basis: 100%; font-size: 0.8125rem; color: var(--neon); margin: 0; }
+      .egg-line.show { display: block; }
+      .search-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.75rem 1rem; }
+      .search-wrap { position: relative; min-width: 0; flex: 1 1 100%; }
+      @media (min-width: 640px) { .search-wrap { flex: 1 1 auto; } }
+      .search-wrap .field { background: hsl(var(--card)); }
+      .suggestions {
+        position: absolute; left: 0; right: 0; top: 100%; z-index: 40;
+        margin: 0.25rem 0 0; padding: 0; list-style: none;
+        max-height: 16rem; overflow-y: auto;
+        border: 1px solid hsl(var(--border)); background: hsl(var(--card));
+      }
+      .suggestions button { display: block; width: 100%; text-align: left; padding: 0.5rem 0.75rem; border: 0; }
+      .suggestions button:hover { background: rgba(0, 255, 135, 0.06); }
+      .suggestions .s-name { display: block; font-size: 0.875rem; }
+      .suggestions .s-cat { display: block; font-size: 0.75rem; color: hsl(var(--muted-foreground)); }
+      .clock { font-family: "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.75rem; color: hsl(var(--muted-foreground)); }
+      .session-badge {
+        font-family: "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.12em;
+        color: var(--neon);
+      }
+      /* Layout */
+      .layout { display: grid; grid-template-columns: minmax(0, 1fr); }
+      @media (min-width: 1024px) {
+        .layout { grid-template-columns: 240px minmax(0, 1fr); }
+      }
+      .sidebar { min-width: 0; border-bottom: 1px solid hsl(var(--border)); }
+      @media (min-width: 1024px) {
+        .sidebar {
+          position: sticky; top: 10rem; align-self: start;
+          max-height: calc(100dvh - 10rem); overflow-y: auto;
+          border-bottom: 0; border-right: 1px solid hsl(var(--border));
+        }
+      }
+      .sidebar nav { display: flex; flex-wrap: wrap; gap: 0.25rem; padding: 0.75rem; }
+      @media (min-width: 1024px) { .sidebar nav { flex-direction: column; } }
+      .sidebar nav a {
+        flex-shrink: 0; padding: 0.5rem 0.75rem; font-size: 0.875rem;
+        color: hsl(var(--muted-foreground)); text-decoration: none;
+      }
+      .sidebar nav a.active { background: hsl(var(--card)); color: hsl(var(--foreground)); }
+      .cat-filters { display: flex; flex-wrap: wrap; column-gap: 0.5rem; row-gap: 0.5rem; padding: 0 0.75rem 0.75rem; }
+      @media (min-width: 1024px) { .cat-filters { flex-direction: column; align-items: flex-start; } }
+      .cat-filters button.cat-pill {
+        padding: 0.35rem 0.75rem; text-align: left; font-size: 0.875rem;
+        font-family: "JetBrains Mono", "IBM Plex Mono", ui-monospace, monospace;
+        color: hsl(var(--muted-foreground)); border: 1px solid hsl(var(--border));
+        border-radius: 999px; background: transparent;
+      }
+      .cat-filters button.cat-pill:hover { border-color: var(--neon-cyan); color: hsl(var(--foreground)); }
+      .cat-filters button.cat-pill.active { border-color: var(--neon); color: var(--neon); background: rgba(0, 255, 135, 0.1); }
+      .cat-filters .code { font-family: "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.75rem; color: var(--cat, var(--neon)); }
+      main#work { min-width: 0; padding: 1rem; }
+      .banner {
+        margin: 0 0 1rem; padding: 0.75rem 1rem; font-size: 0.875rem;
+        background: hsl(48 90% 55% / 0.15); border: 1px solid hsl(48 90% 55% / 0.5);
+        color: hsl(48 90% 75%);
+      }
+      /* Directory */
+      .work-grid { display: grid; gap: 1rem; }
+      @media (min-width: 1024px) { .work-grid { grid-template-columns: minmax(0, 1fr) 300px; } }
+      .work-main { order: 2; min-width: 0; }
+      @media (min-width: 1024px) { .work-main { order: 1; } }
+      .dir-head {
+        display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+        gap: 0.75rem; border-bottom: 1px solid hsl(var(--border)); padding-bottom: 0.75rem;
+      }
+      .dir-head .count { margin: 0.25rem 0 0; font-size: 0.875rem; }
+      .dir-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+      .dir-actions .btn.active { border-color: var(--neon); color: var(--neon); }
+      .desks {
+        margin-top: 1rem; border: 1px solid hsl(var(--border));
+        background: hsl(var(--card)); padding: 0.75rem; border-radius: 0.5rem;
+      }
+      .desks p.sub { margin: 0.25rem 0 0; font-size: 0.875rem; color: hsl(var(--muted-foreground)); }
+      .desk-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
+      .desk-chips:empty { display: none; }
+      .desk-chip { display: flex; min-width: 0; align-items: center; border: 1px solid hsl(var(--border)); border-radius: 0.375rem; overflow: hidden; }
+      .desk-chip .open { padding: 0.5rem 0.75rem; font-size: 0.875rem; border: 0; }
+      .desk-chip .open.active { color: var(--neon); }
+      .desk-chip .remove {
+        border: 0; border-left: 1px solid hsl(var(--border));
+        padding: 0.5rem; font-size: 0.75rem; color: hsl(var(--muted-foreground));
+      }
+      .desk-form { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.75rem; min-width: 0; }
+      @media (min-width: 640px) { .desk-form { flex-direction: row; } }
+      .desk-form .field { flex: 1; min-width: 0; background: hsl(var(--background)); }
+      .filters { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
+      .filters label { display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; color: hsl(var(--muted-foreground)); }
+      .empty-note { margin: 1.5rem 0 0; font-size: 0.875rem; }
+      .cat-section { margin-top: 1.5rem; }
+      .cat-section h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+      .cat-section h2 .code { font-family: "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.75rem; color: var(--cat, var(--neon)); margin-right: 0.5rem; }
+      .tool-list { list-style: none; margin: 0.75rem 0 0; padding: 0; display: grid; gap: 0.75rem; grid-template-columns: minmax(0, 1fr); }
+      @media (min-width: 640px) { .tool-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+      @media (min-width: 1600px) { .tool-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+      .tool-list li { display: flex; }
+      .tool-list button.tool-row {
+        position: relative; display: flex; flex-direction: column; gap: 0.25rem;
+        width: 100%; min-width: 0; height: 100%; overflow: hidden;
+        padding: 0.875rem 0.875rem 0.875rem 1rem; text-align: left; border: 1px solid hsl(var(--border));
+        border-radius: 0.5rem; background: rgba(0, 0, 0, 0.5);
+      }
+      .tool-list button.tool-row::before {
+        content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+        background: var(--cat, var(--neon));
+      }
+      .tool-list button.tool-row:hover { border-color: var(--neon); box-shadow: 0 0 20px rgba(0, 255, 135, 0.25), inset 0 0 10px rgba(96, 239, 255, 0.08); background: rgba(0, 0, 0, 0.65); }
+      .tool-list button.tool-row.selected { border-color: var(--cat, var(--neon)); box-shadow: 0 0 20px rgba(0, 255, 135, 0.3); }
+      .tool-tag { align-self: flex-end; font-family: "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.75rem; color: hsl(var(--muted-foreground)); }
+      .tool-tag.pinned { color: var(--neon); }
+      .tool-row .t-name { display: block; font-size: 0.875rem; font-weight: 600; color: var(--cat, var(--neon)); }
+      .tool-row .t-sum { display: block; margin-top: 0.25rem; font-size: 0.875rem; color: hsl(var(--muted-foreground)); }
+      .tool-row .t-meta { display: block; margin-top: 0.25rem; font-family: "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.75rem; color: hsl(var(--muted-foreground)); }
+      /* Index table */
+      .table-wrap { margin-top: 0.75rem; min-width: 0; overflow-x: auto; }
+      table.index { width: 100%; min-width: 640px; border-collapse: collapse; text-align: left; font-size: 0.875rem; }
+      table.index thead { font-family: "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.12em; color: hsl(var(--muted-foreground)); }
+      table.index th { padding: 0.5rem 0.75rem 0.5rem 0; font-weight: 500; }
+      table.index td { padding: 0.5rem 0.75rem 0.5rem 0; border-top: 1px solid hsl(var(--border)); }
+      table.index td.muted { color: hsl(var(--muted-foreground)); }
+      table.index td .status { font-family: "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.75rem; }
+      table.index button.row-name { border: 0; padding: 0; text-align: left; font-size: 0.875rem; }
+      table.index button.row-name.selected { color: var(--neon); }
+      /* Dossier */
+      .dossier { order: 1; min-width: 0; align-self: start; border: 1px solid hsl(var(--border)); background: hsl(var(--card)); padding: 1rem; border-radius: 0.5rem; }
+      @media (min-width: 1024px) { .dossier { order: 2; position: sticky; top: 10rem; } }
+      .dossier h2 { margin: 0.5rem 0 0; font-size: 1.125rem; font-weight: 600; color: var(--cat, hsl(var(--foreground))); }
+      .dossier .d-cat { margin: 0.25rem 0 0; font-size: 0.875rem; color: hsl(var(--muted-foreground)); }
+      .dossier .d-sum { margin: 0.75rem 0 0; font-size: 0.875rem; }
+      .dossier dl { margin: 1rem 0 0; display: grid; gap: 0.5rem; font-size: 0.875rem; }
+      .dossier dl dt {
+        font-family: "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.12em;
+        color: hsl(var(--muted-foreground));
+      }
+      .dossier dl dd { margin: 0; }
+      .dossier .correction { margin: 0.75rem 0 0; font-size: 0.875rem; color: var(--signal); }
+      .dossier .official { display: block; margin-top: 1rem; font-size: 0.875rem; color: var(--signal); text-decoration: underline; }
+      .dossier .url-line { margin: 0.25rem 0 0; font-family: "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.75rem; color: hsl(var(--muted-foreground)); }
+      .dossier .pin-btn { margin-top: 1rem; }
+      .dossier label.note-label {
+        display: block; margin-top: 1rem;
+        font-family: "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.12em;
+        color: hsl(var(--muted-foreground));
+      }
+      .dossier textarea { margin-top: 0.5rem; background: hsl(var(--background)); }
+      .note-row { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: 0.5rem; }
+      .note-row .status { font-size: 0.75rem; color: hsl(var(--muted-foreground)); }
+      .readonly-note { margin: 0.75rem 0 0; font-size: 0.8125rem; color: hsl(var(--muted-foreground)); }
+      /* Vault / Doctrine */
+      .vault-grid { display: grid; min-width: 0; gap: 1rem; }
+      @media (min-width: 1280px) { .vault-grid { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); } }
+      .vault-grid h2, .doctrine h2 { margin: 0.5rem 0 0; font-size: 1.125rem; font-weight: 600; }
+      .vault-grid p.lede, .doctrine p.lede { margin: 0.5rem 0 0; font-size: 0.875rem; color: hsl(var(--muted-foreground)); max-width: 68ch; }
+      .vault-list { list-style: none; margin: 1rem 0 0; padding: 0; border-top: 1px solid hsl(var(--border)); }
+      .vault-list li { border-bottom: 1px solid hsl(var(--border)); padding: 0.75rem 0; }
+      .vault-list .v-name { margin: 0; font-size: 0.875rem; font-weight: 500; }
+      .vault-list .v-repo { margin: 0.25rem 0 0; font-family: "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.875rem; }
+      .vault-note { margin: 0.75rem 0 0; font-size: 0.875rem; color: hsl(var(--muted-foreground)); }
+      .script-card { min-width: 0; border: 1px solid hsl(var(--border)); background: hsl(var(--card)); border-radius: 0.5rem; }
+      .script-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; border-bottom: 1px solid hsl(var(--border)); padding: 0.5rem 0.75rem; }
+      .script-head .actions { display: flex; gap: 0.5rem; }
+      .script-card pre {
+        margin: 0; max-height: 32rem; overflow: auto; padding: 0.75rem;
+        font-family: "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.875rem; line-height: 1.6; white-space: pre-wrap;
+      }
+      .copy-status { margin: 0; padding: 0 0.75rem 0.75rem; font-size: 0.875rem; }
+      .doctrine { display: grid; align-items: start; gap: 2rem; }
+      @media (min-width: 1024px) { .doctrine { grid-template-columns: minmax(0, 68ch) 200px; } }
+      .doctrine .rules { margin-top: 1.5rem; display: grid; gap: 1.25rem; }
+      .doctrine .rules h3 { margin: 0; font-size: 0.875rem; font-weight: 600; }
+      .doctrine .rules p { margin: 0.25rem 0 0; font-size: 0.875rem; line-height: 1.6; color: hsl(var(--muted-foreground)); }
+      .hold-these { border: 1px solid hsl(var(--border)); padding: 0.75rem; border-radius: 0.5rem; }
+      @media (min-width: 1024px) { .hold-these { position: sticky; top: 10rem; } }
+      .hold-these ol { list-style: none; margin: 0.75rem 0 0; padding: 0; display: grid; gap: 0.5rem; }
+      .hold-these li { font-size: 0.875rem; }
+      .hold-these .num { font-family: "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.75rem; color: var(--neon); }
+      .fineprint { margin: 2rem 0 0; font-size: 0.75rem; color: hsl(var(--muted-foreground)); }
+    </style>
+  </head>
+  <body>
+    <canvas id="particles" aria-hidden="true"></canvas>
+    <div id="root"></div>
+    <script>
 
-    <!-- DASHBOARD -->
-    <div id="dashboard" class="hidden p-4 md:p-8 max-w-7xl mx-auto">
-      <header class="nexus-stamp border-b border-[#00ff87]/20 pb-4 mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <div class="nexus-chip">DoubleA · AntManThePro</div>
-          <h1 class="text-3xl md:text-4xl font-black tracking-tighter text-transparent bg-clip-text bg-gradient-to-r from-[#00ff87] via-[#60efff] to-[#ff0080]">NEXUS OSINT COMMAND</h1>
-          <p class="text-xs text-[#60efff]/70">NExtended Xperimental USers · Field Ops Vault</p>
-        </div>
-        <div class="flex items-center gap-4 text-xs font-mono">
-          <span id="sessionTimer" class="text-[#ffcc00]">00:00:00</span>
-          <span class="text-[#00ff87] pulse">● LIVE</span>
-          <button id="lockBtn" class="px-3 py-1 border border-[#ff0080]/50 text-[#ff0080] hover:bg-[#ff0080]/20 transition-colors rounded">[ LOCK ]</button>
-        </div>
-      </header>
+(function () {
+"use strict";
 
-      <div class="mb-6 flex flex-col md:flex-row gap-4 items-center">
-        <input id="search" type="text" placeholder="Filter tools, domains, techniques..." class="flex-1 bg-black/60 border border-[#60efff]/30 px-4 py-2 rounded text-sm focus:border-[#00ff87]">
-        <div class="flex gap-2 text-xs">
-          <button class="filter-btn px-3 py-1 border border-[#00ff87]/40 text-[#00ff87] rounded hover:bg-[#00ff87]/20" data-cat="all">ALL</button>
-          <button class="filter-btn px-3 py-1 border border-slate-600 text-slate-400 rounded hover:border-[#60efff]" data-cat="infra">INFRA</button>
-          <button class="filter-btn px-3 py-1 border border-slate-600 text-slate-400 rounded hover:border-[#60efff]" data-cat="identity">IDENTITY</button>
-          <button class="filter-btn px-3 py-1 border border-slate-600 text-slate-400 rounded hover:border-[#60efff]" data-cat="imint">IMINT</button>
-          <button class="filter-btn px-3 py-1 border border-slate-600 text-slate-400 rounded hover:border-[#60efff]" data-cat="threat">THREAT</button>
-        </div>
-      </div>
+/* ---------- data (injected by the build step) ---------- */
+const TOOLS = [{"id":"shodan","name":"Shodan","category":"surface","summary":"Search engine for internet-connected devices and services.","url":"https://www.shodan.io/","access":"Web","cost":"Freemium","boundary":"Review assets you are authorized to review.","sourceName":"Shodan","linkCheck":"blocked"},{"id":"censys","name":"Censys","category":"surface","summary":"Internet-wide host, certificate, and attack-surface data.","url":"https://censys.com/","access":"Web","cost":"Freemium","boundary":"Use for assets your organization owns or is authorized to assess.","sourceName":"Censys","linkCheck":"vendor-confirmed","correction":"Vendor home is censys.com. The older censys.io address is not the current brand site."},{"id":"dnsdumpster","name":"DNSDumpster","category":"surface","summary":"Passive DNS map for a domain.","url":"https://dnsdumpster.com/","access":"Web","cost":"Free","boundary":"Map domains you are authorized to review.","sourceName":"DNSDumpster","linkCheck":"live"},{"id":"crtsh","name":"crt.sh","category":"surface","summary":"Certificate Transparency search.","url":"https://crt.sh/","access":"Web","cost":"Free","boundary":"Public certificate records. Still not a license to probe hosts.","sourceName":"crt.sh","linkCheck":"live"},{"id":"urlscan","name":"urlscan.io","category":"surface","summary":"Public URL and page-capture lookup.","url":"https://urlscan.io/","access":"Web","cost":"Freemium","boundary":"Submit URLs you are allowed to analyze.","sourceName":"urlscan.io","linkCheck":"live"},{"id":"he-bgp","name":"Hurricane Electric BGP","category":"surface","summary":"Public BGP, ASN, and prefix toolkit.","url":"https://bgp.he.net/","access":"Web","cost":"Free","boundary":"Routing data is public. It is not a scan of a private network.","sourceName":"Hurricane Electric","linkCheck":"live"},{"id":"greynoise","name":"GreyNoise","category":"surface","summary":"Context on internet-wide scan noise.","url":"https://www.greynoise.io/","access":"Web","cost":"Freemium","boundary":"Use to interpret exposure, not to join scanning.","sourceName":"GreyNoise","linkCheck":"live"},{"id":"theharvester","name":"theHarvester","category":"surface","summary":"Public project for open-source email, subdomain, and host collection.","url":"https://github.com/laramies/theHarvester","repo":"https://github.com/laramies/theHarvester.git","access":"Source","cost":"Free","boundary":"Linked only. This desk does not run it and does not take a target.","sourceName":"GitHub — laramies/theHarvester","linkCheck":"live","vault":true},{"id":"sherlock","name":"Sherlock","category":"identity","summary":"Public project that checks a username against supported sites.","url":"https://github.com/sherlock-project/sherlock","repo":"https://github.com/sherlock-project/sherlock.git","access":"Source","cost":"Free","boundary":"A username match is a lead, not an identity. Linked, not run.","sourceName":"GitHub — sherlock-project/sherlock","linkCheck":"live","vault":true},{"id":"whatsmyname","name":"WhatsMyName","category":"identity","summary":"Browser tool and community dataset for public username checks.","url":"https://whatsmyname.app/","repo":"https://github.com/WebBreacher/WhatsMyName.git","access":"Web + source","cost":"Free","boundary":"A match is not proof of identity. Avoid lookalike domains.","sourceName":"WhatsMyName","linkCheck":"vendor-confirmed","vault":true},{"id":"hibp","name":"Have I Been Pwned","category":"identity","summary":"Breach notification service for email addresses and passwords.","url":"https://haveibeenpwned.com/","access":"Web","cost":"Freemium","boundary":"Check an account you control, or an authorized incident. Never use breach data as credentials.","sourceName":"Have I Been Pwned","linkCheck":"live"},{"id":"hunter","name":"Hunter.io","category":"identity","summary":"Corporate email-pattern discovery and verification.","url":"https://hunter.io/","access":"Web","cost":"Freemium","boundary":"Use for organizations you are authorized to contact or review.","sourceName":"Hunter.io","linkCheck":"live"},{"id":"overpass","name":"Overpass Turbo","category":"imint","summary":"Query interface for OpenStreetMap data.","url":"https://overpass-turbo.eu/","access":"Web","cost":"Free","boundary":"Public map data. Do not treat a pin as proof of a person's location.","sourceName":"Overpass Turbo","linkCheck":"live"},{"id":"sentinel","name":"Sentinel Hub EO Browser","category":"imint","summary":"Browser for Sentinel and other satellite imagery.","url":"https://apps.sentinel-hub.com/eo-browser/","access":"Web","cost":"Freemium","boundary":"Imagery is a lead. Confirm time, sensor, and cloud cover before you rely on it.","sourceName":"Sentinel Hub","linkCheck":"live"},{"id":"suncalc","name":"SunCalc","category":"imint","summary":"Sun position and shadow timing for a place and date.","url":"https://www.suncalc.org/","access":"Web","cost":"Free","boundary":"A shadow estimate is not a timestamp by itself.","sourceName":"SunCalc","linkCheck":"live"},{"id":"bellingcat","name":"Bellingcat Toolkit","category":"imint","summary":"Open-source investigation toolkit, including maps, satellite, and verification resources.","url":"https://bellingcat.gitbook.io/toolkit","access":"Web","cost":"Free","boundary":"A directory of research tools, not a geolocation engine.","sourceName":"Bellingcat","linkCheck":"vendor-confirmed","correction":"The toolkit lives at bellingcat.gitbook.io/toolkit, not the news homepage."},{"id":"worldview","name":"NASA Worldview","category":"imint","summary":"Interactive browser for NASA earth-observation imagery.","url":"https://worldview.earthdata.nasa.gov/","access":"Web","cost":"Free","boundary":"Check the sensor date before using a frame as evidence.","sourceName":"NASA Worldview","linkCheck":"live"},{"id":"copernicus","name":"Copernicus Browser","category":"imint","summary":"Browser for Copernicus Data Space satellite imagery.","url":"https://browser.dataspace.copernicus.eu/","access":"Web","cost":"Free","boundary":"Confirm acquisition time before you cite a scene.","sourceName":"Copernicus Data Space","linkCheck":"live"},{"id":"osm","name":"OpenStreetMap","category":"imint","summary":"Public, editable world map.","url":"https://www.openstreetmap.org/","access":"Web","cost":"Free","boundary":"Community map data can be wrong or stale. Corroborate it.","sourceName":"OpenStreetMap","linkCheck":"live"},{"id":"maltego","name":"Maltego","category":"link","summary":"Graph tool for connecting entities you already have a lawful reason to review.","url":"https://www.maltego.com/","access":"Web","cost":"Commercial","boundary":"A graph is an analysis aid, not proof.","sourceName":"Maltego","linkCheck":"live"},{"id":"spiderfoot","name":"SpiderFoot","category":"link","summary":"Open-source OSINT automation project.","url":"https://github.com/smicallef/spiderfoot","repo":"https://github.com/smicallef/spiderfoot.git","access":"Source","cost":"Free","boundary":"Linked only. This desk does not run scans.","sourceName":"GitHub — smicallef/spiderfoot","linkCheck":"live","vault":true,"correction":"spiderfoot.net currently presents Intel 471, so this entry links the public repository."},{"id":"otx","name":"AlienVault OTX","category":"link","summary":"Crowdsourced open threat-exchange pulses.","url":"https://otx.alienvault.com/","access":"Web","cost":"Free","boundary":"Community pulses need corroboration.","sourceName":"AlienVault OTX","linkCheck":"live"},{"id":"virustotal","name":"VirusTotal","category":"link","summary":"File, domain, and URL malware analysis.","url":"https://www.virustotal.com/","access":"Web","cost":"Freemium","boundary":"Upload files you are allowed to share. A detection is not a full verdict.","sourceName":"VirusTotal","linkCheck":"live"},{"id":"attack","name":"MITRE ATT&CK","category":"link","summary":"Public knowledge base of adversary tactics and techniques.","url":"https://attack.mitre.org/","access":"Web","cost":"Free","boundary":"A reference for defense and reporting. Not a procedure library for this desk.","sourceName":"MITRE ATT&CK","linkCheck":"live"},{"id":"abuseipdb","name":"AbuseIPDB","category":"link","summary":"Crowdsourced reports of abusive IP addresses.","url":"https://www.abuseipdb.com/","access":"Web","cost":"Freemium","boundary":"A report is an allegation. Confirm it before you act.","sourceName":"AbuseIPDB","linkCheck":"blocked"},{"id":"urlhaus","name":"URLhaus","category":"link","summary":"Abuse.ch database of malware distribution URLs.","url":"https://urlhaus.abuse.ch/","access":"Web","cost":"Free","boundary":"Do not visit listed payloads to 'see what happens'.","sourceName":"URLhaus","linkCheck":"live"},{"id":"osint-framework","name":"OSINT Framework","category":"link","summary":"Directory of free OSINT resources, arranged as a tree.","url":"https://osintframework.com/","repo":"https://github.com/lockfale/OSINT-Framework.git","access":"Web + source","cost":"Free","boundary":"A map of other resources, not a collection engine.","sourceName":"OSINT Framework","linkCheck":"vendor-confirmed","vault":true},{"id":"photon","name":"Photon","category":"link","summary":"Public web-crawler project.","url":"https://github.com/s0md3v/Photon","repo":"https://github.com/s0md3v/Photon.git","access":"Source","cost":"Free","boundary":"Linked only. This desk does not crawl.","sourceName":"GitHub — s0md3v/Photon","linkCheck":"live","vault":true},{"id":"wayback","name":"Wayback Machine","category":"archives","summary":"Internet Archive's public web archive.","url":"https://web.archive.org/","access":"Web","cost":"Free","boundary":"An archived page can be incomplete. Record the capture date.","sourceName":"Internet Archive","linkCheck":"live"},{"id":"archive-today","name":"archive.today","category":"archives","summary":"On-demand public page archive.","url":"https://archive.ph/","access":"Web","cost":"Free","boundary":"Save pages you have a reason to preserve. Note the capture time.","sourceName":"archive.today","linkCheck":"blocked"},{"id":"perma","name":"Perma.cc","category":"archives","summary":"Library-backed permalinks for web citations.","url":"https://perma.cc/","access":"Web","cost":"Freemium","boundary":"Use for citations you are allowed to archive.","sourceName":"Perma.cc","linkCheck":"blocked"},{"id":"opencorporates","name":"OpenCorporates","category":"records","summary":"Public company-register search.","url":"https://opencorporates.com/","access":"Web","cost":"Freemium","boundary":"A registry hit is a company record, not a person's guilt.","sourceName":"OpenCorporates","linkCheck":"live"},{"id":"edgar","name":"SEC EDGAR","category":"records","summary":"Official filings for US public companies.","url":"https://www.sec.gov/edgar","access":"Web","cost":"Free","boundary":"Cite the filing, the date, and the form type.","sourceName":"U.S. Securities and Exchange Commission","linkCheck":"blocked"},{"id":"companies-house","name":"Companies House","category":"records","summary":"UK company register.","url":"https://find-and-update.company-information.service.gov.uk/","access":"Web","cost":"Free","boundary":"Officer records are public filings, not a background-check product.","sourceName":"Companies House","linkCheck":"live"},{"id":"icij","name":"ICIJ Offshore Leaks","category":"records","summary":"Public database from ICIJ offshore investigations.","url":"https://offshoreleaks.icij.org/","access":"Web","cost":"Free","boundary":"A name in the database is not a finding of wrongdoing. Read ICIJ's caveats.","sourceName":"International Consortium of Investigative Journalists","linkCheck":"live"},{"id":"opensanctions","name":"OpenSanctions","category":"records","summary":"Consolidated international sanctions and persons-of-interest lists.","url":"https://www.opensanctions.org/","access":"Web","cost":"Freemium","boundary":"Match on more than a name. Sanctions lists have false matches.","sourceName":"OpenSanctions","linkCheck":"live"}];
+const VAULT_SCRIPT = "#!/usr/bin/env bash\n# Nexus Vault — public repository organizer\n# Clones or updates the repositories below into a folder you choose.\n# Does not install dependencies, run projects, or accept a target.\n\nVAULT_DIR=\"${NEXUS_VAULT_DIR:-$HOME/OSINT_VAULT}\"\n\ndeclare -A REPOS=(\n  [\"Sherlock\"]=\"https://github.com/sherlock-project/sherlock.git\"\n  [\"theHarvester\"]=\"https://github.com/laramies/theHarvester.git\"\n  [\"SpiderFoot\"]=\"https://github.com/smicallef/spiderfoot.git\"\n  [\"Photon\"]=\"https://github.com/s0md3v/Photon.git\"\n  [\"WhatsMyName\"]=\"https://github.com/WebBreacher/WhatsMyName.git\"\n  [\"OSINT-Framework\"]=\"https://github.com/lockfale/OSINT-Framework.git\"\n)\n\nCYAN='\\033[0;36m'\nCOPPER='\\033[0;33m'\nGREEN='\\033[0;32m'\nNC='\\033[0m'\n\nif ! command -v git >/dev/null 2>&1; then\n  echo \"git is required and was not found.\"\n  exit 1\nfi\n\nmkdir -p \"$VAULT_DIR\" || exit 1\n\necho -e \"${CYAN}NEXUS VAULT${NC}\"\necho -e \"${COPPER}Public repository organizer. Clone and update only.${NC}\"\necho\n\nwhile true; do\n  echo -e \"Location: ${CYAN}$VAULT_DIR${NC}\"\n  echo \"----------------------------------------\"\n  echo -e \"${COPPER}[1]${NC} Clone missing repositories\"\n  echo -e \"${COPPER}[2]${NC} Update existing repositories\"\n  echo -e \"${COPPER}[3]${NC} List vault contents\"\n  echo -e \"${COPPER}[4]${NC} Exit\"\n  echo \"----------------------------------------\"\n  read -r -p \"Select an option: \" choice\n\n  case \"$choice\" in\n    1)\n      echo\n      echo -e \"${CYAN}[*] Cloning missing repositories...${NC}\"\n      for tool in \"${!REPOS[@]}\"; do\n        if [ -d \"$VAULT_DIR/$tool/.git\" ]; then\n          echo -e \"${COPPER}[-]${NC} $tool is already present.\"\n        else\n          echo -e \"${GREEN}[+]${NC} Cloning $tool...\"\n          git clone \"${REPOS[$tool]}\" \"$VAULT_DIR/$tool\" || echo \"Clone failed for $tool.\"\n        fi\n      done\n      echo\n      ;;\n    2)\n      echo\n      echo -e \"${CYAN}[*] Updating repositories...${NC}\"\n      found=0\n      for dir in \"$VAULT_DIR\"/*/; do\n        [ -d \"$dir/.git\" ] || continue\n        found=1\n        tool_name=$(basename \"$dir\")\n        echo -e \"${GREEN}[+]${NC} Updating $tool_name...\"\n        git -C \"$dir\" pull || echo \"Update failed for $tool_name.\"\n      done\n      if [ \"$found\" -eq 0 ]; then\n        echo \"No repositories to update.\"\n      fi\n      echo\n      ;;\n    3)\n      echo\n      echo -e \"${CYAN}[*] Vault contents:${NC}\"\n      ls -1 \"$VAULT_DIR\"\n      echo\n      ;;\n    4)\n      echo\n      echo -e \"${CYAN}Vault closed.${NC}\"\n      exit 0\n      ;;\n    *)\n      echo\n      echo -e \"${COPPER}Invalid option.${NC}\"\n      echo\n      ;;\n  esac\ndone\n";
 
-      <div id="grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6"></div>
+const CATEGORIES = [
+  { id: "surface", title: "Infrastructure & Surface", code: "01", color: "#00ff87" },
+  { id: "identity", title: "Identity & Credential Recon", code: "02", color: "#60efff" },
+  { id: "imint", title: "IMINT & Geolocation", code: "03", color: "#ffcc00" },
+  { id: "link", title: "Link Analysis & Threat Intel", code: "04", color: "#ff0080" },
+  { id: "archives", title: "Archives & Provenance", code: "05", color: "#c084fc" },
+  { id: "records", title: "Public Records", code: "06", color: "#fb7185" }
+];
+function catColor(id) {
+  const c = CATEGORIES.find(function (x) { return x.id === id; });
+  return c && c.color ? c.color : "#00ff87";
+}
+const DATA_DATE = "2026-10-17";
+const STATE_KEY = "nexusOsintState_v1";
+/* Desk-lock passphrase hash (SHA-256). To change the passphrase, replace this
+   hash with the SHA-256 of the new passphrase. */
+const PASS_HASH = "32059cbc44b9fdcdb9ea6d9f7e8b6b14da9c0c649ec922b7003e4c0218195ad1";
 
-      <div class="mt-12 text-center text-[10px] text-slate-600">
-        NEXUS OSINT Command Center · Built for field execution · Particles = live signal flow · Export ready
-      </div>
-    </div>
-  </div>
-
-<script>
-const TARGET_HASH = "8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918"; // "admin"
-
-const categories = [
-  { id: "infra", title: "Infrastructure & Surface", color: "#00ff87", tools: [
-    { name: "Shodan", desc: "Search engine for internet-connected devices & IoT", url: "https://www.shodan.io/" },
-    { name: "Censys", desc: "Attack surface and certificate intelligence", url: "https://censys.io/" },
-    { name: "theHarvester", desc: "Email, subdomain, and IP enumeration", url: "https://github.com/laramies/theHarvester" },
-    { name: "DNSDumpster", desc: "Passive DNS reconnaissance and mapping", url: "https://dnsdumpster.com/" },
-    { name: "BGPView", desc: "ASN and IP routing visualization", url: "https://bgpview.io/" }
-  ]},
-  { id: "identity", title: "Identity & Credential Recon", color: "#60efff", tools: [
-    { name: "Sherlock", desc: "Hunt usernames across 400+ social networks", url: "https://github.com/sherlock-project/sherlock" },
-    { name: "WhatsMyName", desc: "Rapid username enumeration and discovery", url: "https://whatsmyname.app/" },
-    { name: "Have I Been Pwned", desc: "Global data breach and credential tracker", url: "https://haveibeenpwned.com/" },
-    { name: "Hunter.io", desc: "Corporate email discovery and verification", url: "https://hunter.io/" },
-    { name: "PhoneInfoga", desc: "Advanced phone number OSINT", url: "https://github.com/sundowndev/phoneinfoga" }
-  ]},
-  { id: "imint", title: "IMINT & Geolocation", color: "#ffcc00", tools: [
-    { name: "Overpass Turbo", desc: "Advanced OpenStreetMap querying framework", url: "https://overpass-turbo.eu/" },
-    { name: "Sentinel Hub", desc: "High-res satellite imagery analysis", url: "https://apps.sentinel-hub.com/eo-browser/" },
-    { name: "SunCalc", desc: "Solar tracking for shadow-based chronolocation", url: "https://www.suncalc.org/" },
-    { name: "Bellingcat OSM", desc: "Custom geolocation search utilities", url: "https://bellingcat.com/" },
-    { name: "FlightRadar24", desc: "Real-time airspace tracking", url: "https://www.flightradar24.com/" }
-  ]},
-  { id: "threat", title: "Link Analysis & Threat Intel", color: "#ff0080", tools: [
-    { name: "Maltego", desc: "Graph-based relationship visualization", url: "https://www.maltego.com/" },
-    { name: "SpiderFoot", desc: "Automated OSINT collection across 200+ sources", url: "https://www.spiderfoot.net/" },
-    { name: "AlienVault OTX", desc: "Crowdsourced Open Threat Exchange", url: "https://otx.alienvault.com/" },
-    { name: "VirusTotal", desc: "File, domain, and IP malware analysis", url: "https://www.virustotal.com/" },
-    { name: "IntelX", desc: "Search engine for intelligence data", url: "https://intelx.io/" }
-  ]}
+const DOCTRINE_RULES = [
+  { title: "What this is", body: "A local directory of public OSINT resources, plus a script that clones those public repositories into a folder you choose." },
+  { title: "What this is not", body: "Not a scanner, crawler, username hunter, or case system. There is no target field. Opening a site happens in your browser, on that site's own terms." },
+  { title: "Authorization", body: "Review systems, domains, and organizations you own or are allowed to assess. Public data is not permission to intrude, bypass access controls, or disrupt a service." },
+  { title: "People", body: "A username or registry hit is a lead, not an identity. Do not use this desk to stalk, harass, or build a dossier on a private person." },
+  { title: "Breach data", body: "Have I Been Pwned is for an account you control, or an authorized incident. Never use leaked passwords or stolen credentials." }
 ];
 
-// Particle system
-const canvas = document.getElementById('particles');
-const ctx = canvas.getContext('2d');
-let particles = [];
-let nodes = [];
-let mouse = { x: null, y: null };
-
-function resize() {
-  canvas.width = window.innerWidth;
-  canvas.height = window.innerHeight;
-  initNodes();
+/* ---------- helpers ---------- */
+function esc(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
-window.addEventListener('resize', resize);
-resize();
+function catTitle(id) {
+  const c = CATEGORIES.find(function (x) { return x.id === id; });
+  return c ? c.title : id;
+}
+function fmtDate(iso) {
+  const p = iso.split("-").map(Number);
+  return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+}
+function fmtClock(d) {
+  return d.toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+}
+function linkCheckLine(tool) {
+  if (tool.linkCheck === "live") return "Link answered " + fmtDate(DATA_DATE);
+  if (tool.linkCheck === "vendor-confirmed") return "Vendor page confirmed " + fmtDate(DATA_DATE);
+  return "Vendor address. Automated check was refused; not marked down.";
+}
+function matches(tool, q) {
+  return (tool.name + " " + tool.summary + " " + catTitle(tool.category)).toLowerCase().indexOf(q.trim().toLowerCase()) !== -1;
+}
+function newId(prefix) {
+  if (window.crypto && typeof window.crypto.randomUUID === "function") return window.crypto.randomUUID();
+  return prefix + "-" + Date.now().toString(36) + "-" + Math.floor(Math.random() * 0xffffff).toString(36);
+}
+function csvCell(v) {
+  return "\"" + String(v == null ? "" : v).replace(/"/g, "\"\"") + "\"";
+}
 
-function initNodes() {
-  nodes = [];
-  const count = Math.min(12, Math.floor(window.innerWidth / 120));
-  for (let i = 0; i < count; i++) {
-    nodes.push({
-      x: Math.random() * canvas.width,
-      y: Math.random() * canvas.height,
-      vx: (Math.random() - 0.5) * 0.3,
-      vy: (Math.random() - 0.5) * 0.3
+/* ---------- safe storage ---------- */
+let storageBlocked = false;
+let memoryState = null;
+
+function emptyState() {
+  return { pins: [], notes: {}, desks: [] };
+}
+function probeStorage() {
+  try {
+    window.localStorage.setItem(STATE_KEY + ":probe", "1");
+    window.localStorage.removeItem(STATE_KEY + ":probe");
+    return true;
+  } catch (err) {
+    return false;
+  }
+}
+function loadState() {
+  try {
+    const raw = window.localStorage.getItem(STATE_KEY);
+    if (!raw) return emptyState();
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("state is not an object");
+    return {
+      pins: Array.isArray(parsed.pins) ? parsed.pins.filter(function (x) { return typeof x === "string"; }) : [],
+      notes: (parsed.notes && typeof parsed.notes === "object" && !Array.isArray(parsed.notes)) ? parsed.notes : {},
+      desks: Array.isArray(parsed.desks) ? parsed.desks.filter(function (d) {
+        return d && typeof d.id === "string" && typeof d.name === "string" && Array.isArray(d.toolIds);
+      }) : []
+    };
+  } catch (err) {
+    try { window.localStorage.removeItem(STATE_KEY); } catch (e) {}
+    console.warn("CORRUPT_STATE: stored desk state could not be read; starting empty.", err);
+    return emptyState();
+  }
+}
+function saveState() {
+  if (storageBlocked) { memoryState = persisted; return; }
+  try {
+    window.localStorage.setItem(STATE_KEY, JSON.stringify(persisted));
+  } catch (err) {
+    storageBlocked = true;
+    memoryState = persisted;
+    console.warn("STORAGE_BLOCKED: localStorage write failed; keeping state in memory only.", err);
+    renderBanner();
+  }
+}
+
+/* ---------- app state ---------- */
+const root = document.getElementById("root");
+let persisted = emptyState();
+let mode = "locked"; /* locked | desk | observer */
+let route = "/";
+let query = "";
+let suggestOpen = false;
+let restoringFocus = false; /* set while render() restores focus so the search focus handler cannot re-enter render() */
+let categoryFilter = "all";
+let accessFilter = "all";
+let sortMode = "category";
+let pinnedOnly = false;
+let activeDeskId = null;
+let selectedId = null;
+let deskName = "";
+let drafts = {};
+let noteStatus = "";
+let gateError = "";
+let gateBusy = false;
+let copyStatus = "";
+let eggShown = false;
+let eggClicks = [];
+let clockTimer = null;
+let sessionStart = null;
+let sessionTimerId = null;
+
+function activeDesk() {
+  if (!activeDeskId) return null;
+  const d = persisted.desks.find(function (x) { return x.id === activeDeskId; });
+  return d || null;
+}
+function filteredTools() {
+  const desk = activeDesk();
+  const list = TOOLS.filter(function (t) {
+    if (categoryFilter !== "all" && t.category !== categoryFilter) return false;
+    if (desk && desk.toolIds.indexOf(t.id) === -1) return false;
+    if (pinnedOnly && persisted.pins.indexOf(t.id) === -1) return false;
+    if (accessFilter !== "all" && t.access !== accessFilter) return false;
+    if (query.trim() && !matches(t, query)) return false;
+    return true;
+  });
+  const sorted = list.slice();
+  if (sortMode === "name") sorted.sort(function (a, b) { return a.name.localeCompare(b.name); });
+  return sorted;
+}
+function selectedTool() {
+  if (selectedId) {
+    const t = TOOLS.find(function (x) { return x.id === selectedId; });
+    if (t) return t;
+  }
+  const f = filteredTools();
+  return f.length ? f[0] : null;
+}
+function savedNoteFor(tool) {
+  return tool && persisted.notes[tool.id] ? persisted.notes[tool.id] : "";
+}
+function draftFor(tool) {
+  if (!tool) return "";
+  return drafts.hasOwnProperty(tool.id) ? drafts[tool.id] : savedNoteFor(tool);
+}
+
+
+/* ---------- render ---------- */
+function renderBanner() {
+  const el = document.getElementById("storage-banner");
+  if (el) el.style.display = storageBlocked ? "block" : "none";
+}
+
+function lockHtml() {
+  return '<div class="lock-wrap"><div class="lock-card"><div class="topbar"></div>' +
+    '<div class="lock-body">' +
+    '<header class="gate-stamp">' +
+    '<div><p class="nexus-chip">DoubleA &middot; AntManThePro</p>' +
+    '<p class="nexus-wordmark">NEXUS</p>' +
+    '<p class="gate-sub">NExtended Xperimental USers</p></div>' +
+    '<svg class="sigil" width="56" height="56" viewBox="0 0 64 64" aria-label="NEXUS sigil">' +
+    '<rect width="64" height="64" rx="14" fill="#0a0a0f" stroke="#00ff87" stroke-width="1.5"/>' +
+    '<circle cx="32" cy="32" r="19" fill="none" stroke="#60efff" stroke-width="1.2"/>' +
+    '<path d="M20 42 L32 14 L44 42 M25.5 32 H38.5" fill="none" stroke="#00ff87" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '<circle cx="32" cy="32" r="3.2" fill="#ff0080"/></svg>' +
+    '</header>' +
+    '<h2 class="gate-command">OSINT.COMMAND</h2>' +
+    '<p class="eyebrow">System.gate</p>' +
+    '<h1>Desk lock</h1>' +
+    '<p class="sub">Local only. Not authentication. Nothing is logged.</p>' +
+    (storageBlocked ? '<p class="banner" id="storage-banner">Saving is unavailable in this browser. Pins, notes, and desks are kept in memory only and will not survive a reload.</p>' : '') +
+    '<form id="gate-form">' +
+    '<label for="passphrase">Passphrase</label>' +
+    '<input id="passphrase" data-testid="input-passphrase" type="password" autocomplete="off" spellcheck="false" autofocus />' +
+    (gateError ? '<p class="lock-error pulse" role="alert" data-testid="text-gate-error">' + esc(gateError) + '</p>' : '') +
+    '<button type="submit" data-testid="button-unlock" class="btn-primary"' + (gateBusy ? ' disabled' : '') + '>' + (gateBusy ? 'Checking' : 'Unlock desk') + '</button>' +
+    '</form>' +
+    '<button type="button" data-testid="button-observer" class="btn" id="btn-observer">Open as observer</button>' +
+    '</div></div></div>';
+}
+function headerHtml() {
+  return '<a href="#work" class="sr-only">Skip to work</a>' +
+    '<div class="topbar"></div>' +
+    '<header class="site-header">' +
+    '<div class="header-row">' +
+    '<div class="brand" id="brand" title="Nexus OSINT command center"><span class="name">NEXUS</span><span class="sub">OSINT command center</span></div>' +
+    '<p class="sub muted" style="margin:0;font-size:0.875rem">Public directory. This desk does not query targets.</p>' +
+    '<div class="header-spacer"></div>' +
+    '<p class="session-timer tabular" data-testid="text-session-timer"><span id="session-timer">' + esc(sessionStart ? fmtSession(Date.now() - sessionStart) : "00:00:00") + '</span></p>' +
+    '<p class="live-badge pulse" data-testid="text-live"><span class="live-dot"></span>LIVE</p>' +
+    '<button type="button" class="btn btn-lock" id="btn-terminate">Terminate</button>' +
+    '<p class="egg-line' + (eggShown ? ' show' : '') + '" id="egg-line">The desk gremlin has filed zero reports about anyone. It is very proud.</p>' +
+    '</div>' +
+    '<div class="search-row">' +
+    '<div class="search-wrap">' +
+    '<label class="sr-only" for="resource-search">Search resources</label>' +
+    '<input id="resource-search" data-testid="input-search" class="field" placeholder="Search resources" value="' + esc(query) + '" autocomplete="off" />' +
+    suggestionsHtml() +
+    '</div>' +
+    '<p class="clock tabular" data-testid="text-clock"><span id="clock">' + esc(fmtClock(new Date())) + '</span> local</p>' +
+    '<p class="session-badge" data-testid="text-session">' + (mode === "desk" ? "Desk" : "Observer") + '</p>' +
+    '</div>' +
+    '</header>';
+}
+function suggestionsHtml() {
+  if (!suggestOpen || !query.trim()) return "";
+  const hits = TOOLS.filter(function (t) { return matches(t, query); }).slice(0, 6);
+  if (!hits.length) return "";
+  return '<ul class="suggestions" role="listbox" id="suggestions">' +
+    hits.map(function (t) {
+      return '<li><button type="button" data-testid="option-search-' + esc(t.id) + '" data-action="select" data-id="' + esc(t.id) + '">' +
+        '<span class="s-name">' + esc(t.name) + '</span>' +
+        '<span class="s-cat">' + esc(catTitle(t.category)) + '</span></button></li>';
+    }).join("") +
+    '</ul>';
+}
+
+function sidebarHtml() {
+  const nav = [
+    { href: "#/", label: "Board", testId: "link-board", path: "/" },
+    { href: "#/index", label: "Index", testId: "link-index", path: "/index" },
+    { href: "#/vault", label: "Vault", testId: "link-vault", path: "/vault" },
+    { href: "#/doctrine", label: "Doctrine", testId: "link-doctrine", path: "/doctrine" }
+  ];
+  let h = '<aside class="sidebar"><nav aria-label="Views">' +
+    nav.map(function (n) {
+      return '<a href="' + n.href + '" data-testid="' + n.testId + '"' + (route === n.path ? ' class="active"' : '') + '>' + n.label + '</a>';
+    }).join("") + '</nav>';
+  if (route === "/" || route === "/index") {
+    h += '<div class="cat-filters" aria-label="Categories">' +
+      '<button type="button" class="cat-pill' + (categoryFilter === "all" ? ' active' : '') + '" data-testid="filter-all" data-action="cat" data-id="all">All resources</button>' +
+      CATEGORIES.map(function (c) {
+        return '<button type="button" class="cat-pill' + (categoryFilter === c.id ? ' active' : '') + '" style="--cat:' + esc(c.color) + '" data-testid="filter-' + esc(c.id) + '" data-action="cat" data-id="' + esc(c.id) + '">' +
+          '><span class="code">' + esc(c.code) + '</span> ' + esc(c.title) + '</button>';
+      }).join("") +
+      '</div>';
+  }
+  return h + '</aside>';
+}
+
+function desksHtml() {
+  const ro = mode !== "desk";
+  let h = '<div class="desks"><p class="eyebrow">Desks</p>' +
+    '<p class="sub">Saved sets of resources. Not case files.</p>';
+  if (ro) h += '<p class="readonly-note">Observer mode is read-only. Unlock the desk to pin, note, and save desks.</p>';
+  h += '<div class="desk-chips">' +
+    persisted.desks.map(function (d) {
+      return '<div class="desk-chip">' +
+        '<button type="button" data-testid="button-desk-' + esc(d.id) + '" class="open' + (activeDeskId === d.id ? ' active' : '') + '" data-action="desk-open" data-id="' + esc(d.id) + '"' + (ro ? ' disabled' : '') + '>' + esc(d.name) + '</button>' +
+        '<button type="button" data-testid="button-delete-desk-' + esc(d.id) + '" class="remove" aria-label="Delete ' + esc(d.name) + '" data-action="desk-del" data-id="' + esc(d.id) + '"' + (ro ? ' disabled' : '') + '>Remove</button>' +
+        '</div>';
+    }).join("") + '</div>' +
+    '<form class="desk-form" id="desk-form">' +
+    '<label class="sr-only" for="desk-name">Desk name</label>' +
+    '<input id="desk-name" data-testid="input-desk-name" class="field" placeholder="Name a desk from pins" maxlength="48" value="' + esc(deskName) + '"' + (ro ? ' disabled' : '') + ' />' +
+    '<button type="submit" data-testid="button-create-desk" class="btn btn-copper"' +
+    (ro || persisted.pins.length === 0 || deskName.trim().length === 0 ? ' disabled' : '') + '>Save pins</button>' +
+    '</form></div>';
+  return h;
+}
+
+function dirHeadHtml(filtered) {
+  return '<div class="dir-head"><div><p class="eyebrow-muted">Directory &middot; ' + esc(fmtDate(DATA_DATE)) + '</p>' +
+    '<p class="count" data-testid="text-count">' + filtered.length + ' shown &middot; ' + TOOLS.length + ' listed &middot; ' + persisted.pins.length + ' pinned</p></div>' +
+    '<div class="dir-actions">' +
+    '<button type="button" data-testid="button-pinned-only" class="btn' + (pinnedOnly ? ' active' : '') + '" data-action="pins-only">Pins only</button>' +
+    (route === "/index" ? '<button type="button" data-testid="button-export" class="btn" data-action="export">Export CSV</button>' : '') +
+    '</div></div>';
+}
+
+function toolRowHtml(tool) {
+  const pinned = persisted.pins.indexOf(tool.id) !== -1;
+  const sel = selectedTool() && selectedTool().id === tool.id;
+  return '<li><button type="button" data-testid="button-tool-' + esc(tool.id) + '" class="tool-row' + (sel ? ' selected' : '') + '" style="--cat:' + catColor(tool.category) + '" data-action="select" data-id="' + esc(tool.id) + '">' +
+    '<span class="tool-tag' + (pinned ? ' pinned' : '') + '">' + (pinned ? 'PIN' : 'DIR') + '</span>' +
+    '<span class="t-name">' + esc(tool.name) + '</span>' +
+    '<span class="t-sum">' + esc(tool.summary) + '</span>' +
+    '<span class="t-meta">directory &middot; ' + esc(tool.access) + ' &middot; ' + esc(tool.cost) + '</span>' +
+    '</button></li>';
+}
+function boardHtml(filtered) {
+  const groups = CATEGORIES.map(function (c) {
+    return { cat: c, tools: filtered.filter(function (t) { return t.category === c.id; }) };
+  }).filter(function (g) { return g.tools.length > 0; });
+  if (!filtered.length) return '<p class="empty-note" data-testid="text-empty">No resources match.</p>';
+  return groups.map(function (g) {
+    return '<section class="cat-section" style="--cat:' + esc(g.cat.color) + '"><h2><span class="code">' + esc(g.cat.code) + '</span>' + esc(g.cat.title) + '</h2>' +
+      '<ul class="tool-list">' + g.tools.map(toolRowHtml).join("") + '</ul></section>';
+  }).join("");
+}
+
+function indexHtml(filtered) {
+  if (!filtered.length) return '<p class="empty-note" data-testid="text-empty">No resources match.</p>';
+  const sel = selectedTool();
+  return '<div class="table-wrap"><table class="index"><thead><tr>' +
+    '<th>Resource</th><th>Category</th><th>Access</th><th>Status</th></tr></thead><tbody>' +
+    filtered.map(function (t) {
+      const pinned = persisted.pins.indexOf(t.id) !== -1;
+      return '<tr><td><button type="button" data-testid="row-tool-' + esc(t.id) + '" class="row-name' + (sel && sel.id === t.id ? ' selected' : '') + '" data-action="select" data-id="' + esc(t.id) + '">' +
+        (pinned ? 'Pin &middot; ' : '') + esc(t.name) + '</button></td>' +
+        '<td class="muted">' + esc(catTitle(t.category)) + '</td>' +
+        '<td>' + esc(t.access) + '</td>' +
+        '<td><span class="status">directory</span></td></tr>';
+    }).join("") + '</tbody></table></div>';
+}
+
+function dossierHtml() {
+  const tool = selectedTool();
+  const ro = mode !== "desk";
+  if (!tool) {
+    return '<aside class="dossier"><p style="margin:0;font-size:0.875rem">Select a resource. The dossier stays on the tool, not a target.</p></aside>';
+  }
+  const pinned = persisted.pins.indexOf(tool.id) !== -1;
+  const draft = draftFor(tool);
+  const saved = savedNoteFor(tool);
+  const dirty = draft !== saved;
+  return '<aside class="dossier" data-testid="panel-dossier" style="--cat:' + catColor(tool.category) + '">' +
+    '<p class="eyebrow">Directory</p>' +
+    '<h2 data-testid="text-dossier-name">' + esc(tool.name) + '</h2>' +
+    '<p class="d-cat">' + esc(catTitle(tool.category)) + '</p>' +
+    '<p class="d-sum">' + esc(tool.summary) + '</p>' +
+    '<dl>' +
+    '<div><dt>Status</dt><dd>directory &middot; observed ' + esc(fmtDate(DATA_DATE)) + '</dd></div>' +
+    '<div><dt>Source</dt><dd class="nx-wrap">' + esc(tool.sourceName) + '</dd></div>' +
+    '<div><dt>Link check</dt><dd>' + esc(linkCheckLine(tool)) + '</dd></div>' +
+    '<div><dt>Boundary</dt><dd>' + esc(tool.boundary) + '</dd></div>' +
+    '</dl>' +
+    (tool.correction ? '<p class="correction">' + esc(tool.correction) + '</p>' : '') +
+    '<a href="' + esc(tool.url) + '" target="_blank" rel="noreferrer" data-testid="link-official-' + esc(tool.id) + '" class="official nx-wrap">Open official site &rarr;</a>' +
+    '<p class="url-line nx-wrap">' + esc(tool.url) + '</p>' +
+    '<button type="button" data-testid="button-pin" class="btn btn-copper pin-btn" data-action="pin" data-id="' + esc(tool.id) + '"' + (ro ? ' disabled title="Unlock the desk to change this"' : '') + '>' + (pinned ? 'Unpin' : 'Pin') + '</button>' +
+    '<label class="note-label" for="desk-note">Desk note</label>' +
+    '<textarea id="desk-note" data-testid="input-note" class="field" maxlength="4000" placeholder="A note about this resource. Not a target file." ' + (ro ? 'disabled' : '') + '>' + esc(draft) + '</textarea>' +
+    '<div class="note-row">' +
+    '<button type="button" data-testid="button-save-note" class="btn' + (dirty && !ro ? ' btn-primary' : '') + '" data-action="save-note"' + ((!dirty || ro) ? ' disabled' : '') + '>Save note</button>' +
+    '<p class="status" data-testid="text-note-status">' + esc(noteStatus) + '</p>' +
+    '</div>' +
+    (ro ? '<p class="readonly-note">Observer mode &mdash; read-only.</p>' : '') +
+    '</aside>';
+}
+
+function vaultHtml() {
+  const vaultTools = TOOLS.filter(function (t) { return t.vault; });
+  return '<div class="vault-grid">' +
+    '<section><p class="eyebrow">Vault</p>' +
+    '<h2>Public repository organizer</h2>' +
+    '<p class="lede">Clone and update only. The script does not install dependencies, run projects, or accept a target.</p>' +
+    '<ul class="vault-list">' +
+    vaultTools.map(function (t) {
+      return '<li><p class="v-name">' + esc(t.name) + '</p><p class="v-repo nx-wrap">' + esc(t.repo || "") + '</p></li>';
+    }).join("") + '</ul>' +
+    '<p class="vault-note">Requires bash 4 or newer. Default folder is $HOME/OSINT_VAULT. Override with NEXUS_VAULT_DIR.</p></section>' +
+    '<section class="script-card"><div class="script-head">' +
+    '<p class="eyebrow-muted" style="margin:0">nexus-vault.sh</p>' +
+    '<div class="actions">' +
+    '<button type="button" data-testid="button-copy-script" class="btn" data-action="copy-script">Copy</button>' +
+    '<button type="button" data-testid="button-download-script" class="btn btn-copper" data-action="download-script">Download</button>' +
+    '</div></div>' +
+    '<pre>' + esc(VAULT_SCRIPT) + '</pre>' +
+    (copyStatus ? '<p class="copy-status" data-testid="text-copy-status">' + esc(copyStatus) + '</p>' : '') +
+    '</section></div>';
+}
+
+function doctrineHtml() {
+  return '<div class="doctrine"><article>' +
+    '<p class="eyebrow">Doctrine</p>' +
+    '<h2>Use the public record. Stop there.</h2>' +
+    '<p class="lede">Links are directory entries observed ' + esc(fmtDate(DATA_DATE)) + '. They are not a live feed.</p>' +
+    '<div class="rules">' +
+    DOCTRINE_RULES.map(function (r) {
+      return '<section><h3>' + esc(r.title) + '</h3><p>' + esc(r.body) + '</p></section>';
+    }).join("") +
+    '</div></article>' +
+    '<aside class="hold-these"><p class="eyebrow-muted" style="margin:0">Hold these</p><ol>' +
+    DOCTRINE_RULES.map(function (r, i) {
+      return '<li><span class="num">' + String(i + 1).padStart(2, "0") + '</span> ' + esc(r.title) + '</li>';
+    }).join("") + '</ol></aside></div>';
+}
+
+function mainHtml() {
+  const filtered = filteredTools();
+  let inner = "";
+  if (route === "/vault") inner = vaultHtml();
+  else if (route === "/doctrine") inner = doctrineHtml();
+  else {
+    const filters = route === "/index"
+      ? '<div class="filters">' +
+        '<label>Access <select id="select-access" data-testid="select-access" class="field">' +
+        ["all", "Web", "Source", "Web + source"].map(function (o) {
+          return '<option value="' + esc(o) + '"' + (accessFilter === o ? ' selected' : '') + '>' + (o === "all" ? "All" : esc(o)) + '</option>';
+        }).join("") + '</select></label>' +
+        '<label>Sort <select id="select-sort" data-testid="select-sort" class="field">' +
+        ["category", "name"].map(function (o) {
+          return '<option value="' + esc(o) + '"' + (sortMode === o ? ' selected' : '') + '>' + esc(o) + '</option>';
+        }).join("") + '</select></label>' +
+        '</div>' : "";
+    inner = '<div class="work-grid"><section class="work-main">' +
+      dirHeadHtml(filtered) +
+      desksHtml() +
+      filters +
+      (route === "/index" ? indexHtml(filtered) : boardHtml(filtered)) +
+      '<p class="fineprint">Linked only. This desk does not crawl. Linked only. This desk does not run scans. Particles are decoration, not signal. The desk gremlin has filed zero reports about anyone.</p>' +
+      '</section>' + dossierHtml() + '</div>';
+  }
+  return '<div class="layout">' + sidebarHtml() +
+    '<main id="work">' +
+    '<p class="banner" id="storage-banner" style="display:' + (storageBlocked ? 'block' : 'none') + '">Saving is unavailable in this browser. Pins, notes, and desks are kept in memory only and will not survive a reload.</p>' +
+    inner + '</main></div>';
+}
+
+function render() {
+  const ae = document.activeElement;
+  const aid = ae && ae.id ? ae.id : null;
+  const selStart = ae && typeof ae.selectionStart === "number" ? ae.selectionStart : null;
+  const selEnd = ae && typeof ae.selectionEnd === "number" ? ae.selectionEnd : null;
+  root.innerHTML = mode === "locked" ? lockHtml() : headerHtml() + mainHtml();
+  bindInputs();
+  if (aid) {
+    const el = document.getElementById(aid);
+    if (el && typeof el.focus === "function") {
+      restoringFocus = true;
+      el.focus();
+      restoringFocus = false;
+      if (selStart !== null && el.setSelectionRange) {
+        try { el.setSelectionRange(selStart, selEnd); } catch (e) {}
+      }
+    }
+  }
+}
+
+
+/* ---------- actions ---------- */
+function bindInputs() {
+  const search = document.getElementById("resource-search");
+  if (search) {
+    search.addEventListener("input", function () {
+      query = search.value;
+      suggestOpen = true;
+      render();
+    });
+    search.addEventListener("focus", function () {
+      if (!restoringFocus && query.trim()) { suggestOpen = true; render(); }
+    });
+  }
+  const deskNameInput = document.getElementById("desk-name");
+  if (deskNameInput) {
+    deskNameInput.addEventListener("input", function () {
+      deskName = deskNameInput.value;
+      const btn = document.querySelector('[data-testid="button-create-desk"]');
+      if (btn) btn.disabled = mode !== "desk" || persisted.pins.length === 0 || deskName.trim().length === 0;
+    });
+  }
+  const note = document.getElementById("desk-note");
+  if (note) {
+    note.addEventListener("input", function () {
+      const tool = selectedTool();
+      if (tool) drafts[tool.id] = note.value;
+      noteStatus = "";
+      const btn = document.querySelector('[data-testid="button-save-note"]');
+      if (btn) {
+        const dirty = tool && note.value !== savedNoteFor(tool);
+        btn.disabled = !dirty || mode !== "desk";
+        btn.className = "btn" + (dirty && mode === "desk" ? " btn-primary" : "");
+      }
+      const st = document.querySelector('[data-testid="text-note-status"]');
+      if (st) st.textContent = "";
+    });
+  }
+  const accessSel = document.getElementById("select-access");
+  if (accessSel) {
+    accessSel.addEventListener("change", function () { accessFilter = accessSel.value; render(); });
+  }
+  const sortSel = document.getElementById("select-sort");
+  if (sortSel) {
+    sortSel.addEventListener("change", function () { sortMode = sortSel.value; render(); });
+  }
+  const gateForm = document.getElementById("gate-form");
+  if (gateForm) {
+    gateForm.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      unlockDesk();
+    });
+  }
+  const obsBtn = document.getElementById("btn-observer");
+  if (obsBtn) {
+    obsBtn.addEventListener("click", function () {
+      mode = "observer";
+      gateError = "";
+      startSession();
+      render();
+    });
+  }
+  const termBtn = document.getElementById("btn-terminate");
+  if (termBtn) {
+    termBtn.addEventListener("click", function () {
+      mode = "locked";
+      gateError = "";
+      stopSession();
+      if (window.location.hash && window.location.hash !== "#/") window.location.hash = "#/";
+      render();
+    });
+  }
+  const deskForm = document.getElementById("desk-form");
+  if (deskForm) {
+    deskForm.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      createDesk();
+    });
+  }
+  const brand = document.getElementById("brand");
+  if (brand) {
+    brand.addEventListener("click", function () {
+      const now = Date.now();
+      eggClicks = eggClicks.filter(function (t) { return now - t < 2000; });
+      eggClicks.push(now);
+      if (eggClicks.length >= 3 && !eggShown) {
+        eggShown = true;
+        const el = document.getElementById("egg-line");
+        if (el) el.classList.add("show");
+      }
     });
   }
 }
 
-class Particle {
-  constructor(from, to) {
-    this.from = from;
-    this.to = to;
-    this.progress = 0;
-    this.speed = 0.005 + Math.random() * 0.01;
-    this.size = 1.5 + Math.random() * 2;
-    this.color = Math.random() > 0.5 ? '#00ff87' : '#60efff';
+function selectTool(id) {
+  selectedId = id;
+  suggestOpen = false;
+  noteStatus = "";
+  if (route === "/vault" || route === "/doctrine") {
+    window.location.hash = "#/";
+    route = "/";
   }
-  update() {
-    this.progress += this.speed;
-    if (this.progress >= 1) {
-      this.progress = 0;
-      // reassign
-      const n = nodes[Math.floor(Math.random() * nodes.length)];
-      this.from = this.to;
-      this.to = n;
+  render();
+}
+
+function createDesk() {
+  if (mode !== "desk") return;
+  if (!deskName.trim() || persisted.pins.length === 0) return;
+  persisted.desks.push({ id: newId("desk"), name: deskName.trim(), toolIds: persisted.pins.slice() });
+  deskName = "";
+  saveState();
+  render();
+}
+
+function exportCsv() {
+  const header = ["name", "category", "summary", "url", "access", "cost", "status", "observed", "source"];
+  const rows = TOOLS.map(function (t) {
+    return [t.name, catTitle(t.category), t.summary, t.url, t.access, t.cost, "directory", DATA_DATE, t.sourceName]
+      .map(csvCell).join(",");
+  });
+  const text = [header.join(",")].concat(rows).join("\n");
+  const blob = new Blob([text], { type: "text/csv" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "nexus-osint-directory.csv";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+}
+
+function downloadScript() {
+  const blob = new Blob([VAULT_SCRIPT], { type: "text/x-shellscript" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "nexus-vault.sh";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+}
+
+async function copyScript() {
+  try {
+    await navigator.clipboard.writeText(VAULT_SCRIPT);
+    copyStatus = "Copied.";
+  } catch (err) {
+    copyStatus = "Copy failed. Use download.";
+  }
+  render();
+}
+
+async function sha256Hex(text) {
+  if (!window.crypto || !window.crypto.subtle) throw new Error("Hashing is unavailable in this preview.");
+  const buf = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+}
+
+async function unlockDesk() {
+  const input = document.getElementById("passphrase");
+  const value = input ? input.value : "";
+  gateError = "";
+  gateBusy = true;
+  render();
+  try {
+    if (await sha256Hex(value) === PASS_HASH) {
+      mode = "desk";
+      gateError = "";
+      startSession();
+    } else {
+      gateError = "Passphrase rejected.";
+    }
+  } catch (err) {
+    gateError = err instanceof Error ? err.message : "Could not check the passphrase.";
+  } finally {
+    gateBusy = false;
+    render();
+  }
+}
+
+/* ---------- events ---------- */
+root.addEventListener("click", function (ev) {
+  const target = ev.target && ev.target.closest ? ev.target.closest("[data-action]") : null;
+  if (target) {
+    const action = target.getAttribute("data-action");
+    const id = target.getAttribute("data-id");
+    if (action === "select") { selectTool(id); return; }
+    if (action === "cat") { categoryFilter = id; render(); return; }
+    if (action === "pins-only") { pinnedOnly = !pinnedOnly; render(); return; }
+    if (action === "export") { exportCsv(); return; }
+    if (action === "desk-open") {
+      if (mode !== "desk") return;
+      activeDeskId = activeDeskId === id ? null : id;
+      render();
+      return;
+    }
+    if (action === "desk-del") {
+      if (mode !== "desk") return;
+      if (activeDeskId === id) activeDeskId = null;
+      persisted.desks = persisted.desks.filter(function (d) { return d.id !== id; });
+      saveState();
+      render();
+      return;
+    }
+    if (action === "pin") {
+      if (mode !== "desk") return;
+      const i = persisted.pins.indexOf(id);
+      if (i === -1) persisted.pins.push(id); else persisted.pins.splice(i, 1);
+      saveState();
+      render();
+      return;
+    }
+    if (action === "save-note") {
+      if (mode !== "desk") return;
+      const tool = selectedTool();
+      if (!tool) return;
+      persisted.notes[tool.id] = draftFor(tool);
+      noteStatus = "Note saved.";
+      saveState();
+      render();
+      return;
+    }
+    if (action === "copy-script") { copyScript(); return; }
+    if (action === "download-script") { downloadScript(); return; }
+  }
+  const wrap = ev.target && ev.target.closest ? ev.target.closest(".search-wrap") : null;
+  if (!wrap && suggestOpen) {
+    suggestOpen = false;
+    const dd = document.getElementById("suggestions");
+    if (dd) dd.remove();
+  }
+});
+
+document.addEventListener("keydown", function (ev) {
+  const t = ev.target;
+  const inField = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA");
+  if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "k") {
+    ev.preventDefault();
+    const s = document.getElementById("resource-search");
+    if (s) s.focus();
+    return;
+  }
+  if (ev.key === "/" && !inField) {
+    ev.preventDefault();
+    const s = document.getElementById("resource-search");
+    if (s) s.focus();
+    return;
+  }
+  if (ev.key === "Escape" && suggestOpen) {
+    suggestOpen = false;
+    const dd = document.getElementById("suggestions");
+    if (dd) dd.remove();
+  }
+});
+
+window.addEventListener("hashchange", function () {
+  const h = window.location.hash || "#/";
+  const p = h.replace(/^#/, "") || "/";
+  route = (p === "/" || p === "/index" || p === "/vault" || p === "/doctrine") ? p : "/";
+  render();
+});
+
+
+/* ---------- session timer (display only — measures the session) ---------- */
+function fmtSession(ms) {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const h = String(Math.floor(total / 3600)).padStart(2, "0");
+  const m = String(Math.floor((total % 3600) / 60)).padStart(2, "0");
+  const s = String(total % 60).padStart(2, "0");
+  return h + ":" + m + ":" + s;
+}
+function tickSession() {
+  const el = document.getElementById("session-timer");
+  if (el && sessionStart) el.textContent = fmtSession(Date.now() - sessionStart);
+}
+function startSession() {
+  sessionStart = Date.now();
+  tickSession();
+  if (sessionTimerId) clearInterval(sessionTimerId);
+  sessionTimerId = window.setInterval(tickSession, 1000);
+}
+function stopSession() {
+  if (sessionTimerId) clearInterval(sessionTimerId);
+  sessionTimerId = null;
+  sessionStart = null;
+}
+
+/* ---------- particles (neon signal field — decoration only) ---------- */
+let particleRaf = null;
+function initParticles() {
+  const canvas = document.getElementById("particles");
+  if (!canvas || typeof canvas.getContext !== "function") return;
+  let ctx = null;
+  try { ctx = canvas.getContext("2d"); } catch (err) { ctx = null; }
+  if (!ctx) return;
+  const reduceMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const COLORS = ["#00ff87", "#60efff"];
+  let nodes = [];
+  let particles = [];
+  function initNodes(w, h) {
+    nodes = [];
+    const count = Math.min(12, Math.max(3, Math.floor(w / 120)));
+    for (let i = 0; i < count; i++) {
+      nodes.push({ x: Math.random() * w, y: Math.random() * h, vx: (Math.random() - 0.5) * 0.3, vy: (Math.random() - 0.5) * 0.3 });
     }
   }
-  draw() {
-    const x = this.from.x + (this.to.x - this.from.x) * this.progress;
-    const y = this.from.y + (this.to.y - this.from.y) * this.progress;
-    ctx.beginPath();
-    ctx.arc(x, y, this.size, 0, Math.PI * 2);
-    ctx.fillStyle = this.color;
-    ctx.shadowBlur = 12;
-    ctx.shadowColor = this.color;
-    ctx.fill();
-    ctx.shadowBlur = 0;
+  function resize() {
+    const dpr = window.devicePixelRatio || 1;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    canvas.width = Math.floor(w * dpr);
+    canvas.height = Math.floor(h * dpr);
+    canvas.style.width = w + "px";
+    canvas.style.height = h + "px";
+    try { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); } catch (err) {}
+    initNodes(w, h);
   }
-}
-
-function spawnParticles() {
-  particles = [];
-  for (let i = 0; i < 40; i++) {
+  function makeParticle() {
     const a = nodes[Math.floor(Math.random() * nodes.length)];
     const b = nodes[Math.floor(Math.random() * nodes.length)];
-    particles.push(new Particle(a, b));
+    return { from: a, to: b, progress: 0, speed: 0.005 + Math.random() * 0.01, size: 1.5 + Math.random() * 2, color: COLORS[Math.floor(Math.random() * COLORS.length)] };
   }
-}
-spawnParticles();
-
-function animate() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  // draw connections faintly
-  nodes.forEach((n, i) => {
-    n.x += n.vx; n.y += n.vy;
-    if (n.x < 0 || n.x > canvas.width) n.vx *= -1;
-    if (n.y < 0 || n.y > canvas.height) n.vy *= -1;
-    nodes.forEach((m, j) => {
-      if (i < j) {
+  function spawnParticles() {
+    particles = [];
+    if (!nodes.length) return;
+    for (let i = 0; i < 40; i++) particles.push(makeParticle());
+  }
+  function drawFrame() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    ctx.clearRect(0, 0, w, h);
+    for (let i = 0; i < nodes.length; i++) {
+      const n = nodes[i];
+      n.x += n.vx; n.y += n.vy;
+      if (n.x < 0 || n.x > w) n.vx *= -1;
+      if (n.y < 0 || n.y > h) n.vy *= -1;
+      for (let j = i + 1; j < nodes.length; j++) {
+        const m = nodes[j];
         const dx = n.x - m.x, dy = n.y - m.y;
-        const d = Math.hypot(dx, dy);
+        const d = Math.sqrt(dx * dx + dy * dy);
         if (d < 220) {
-          ctx.strokeStyle = `rgba(0,255,135,${0.15 * (1 - d/220)})`;
+          ctx.strokeStyle = "rgba(0,255,135," + (0.15 * (1 - d / 220)).toFixed(3) + ")";
           ctx.lineWidth = 0.5;
           ctx.beginPath();
           ctx.moveTo(n.x, n.y);
@@ -224,113 +1180,62 @@ function animate() {
           ctx.stroke();
         }
       }
+    }
+    particles.forEach(function (p) {
+      p.progress += p.speed;
+      if (p.progress >= 1) {
+        p.progress = 0;
+        const n = nodes[Math.floor(Math.random() * nodes.length)];
+        p.from = p.to;
+        p.to = n;
+      }
+      const x = p.from.x + (p.to.x - p.from.x) * p.progress;
+      const y = p.from.y + (p.to.y - p.from.y) * p.progress;
+      ctx.beginPath();
+      ctx.arc(x, y, p.size, 0, Math.PI * 2);
+      ctx.fillStyle = p.color;
+      ctx.shadowBlur = 12;
+      ctx.shadowColor = p.color;
+      ctx.fill();
+      ctx.shadowBlur = 0;
     });
-  });
-  particles.forEach(p => { p.update(); p.draw(); });
-  requestAnimationFrame(animate);
-}
-animate();
-
-// Auth
-async function hashPassword(password) {
-  const msgBuffer = new TextEncoder().encode(password);
-  const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
-  return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
-}
-
-document.getElementById('unlockForm').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const pass = document.getElementById('passInput').value;
-  const hash = await hashPassword(pass);
-  if (hash === TARGET_HASH) {
-    sessionStorage.setItem('nexus_osint_unlocked', '1');
-    unlock();
-  } else {
-    document.getElementById('errorMsg').classList.remove('hidden');
-    document.getElementById('passInput').value = '';
-    setTimeout(() => document.getElementById('errorMsg').classList.add('hidden'), 2000);
   }
-});
-
-function unlock() {
-  document.getElementById('gate').classList.add('hidden');
-  document.getElementById('dashboard').classList.remove('hidden');
-  renderGrid();
-  startTimer();
+  function animate() {
+    drawFrame();
+    particleRaf = window.requestAnimationFrame(animate);
+  }
+  window.addEventListener("resize", function () { resize(); spawnParticles(); });
+  resize();
+  spawnParticles();
+  if (reduceMotion) { drawFrame(); return; }
+  animate();
 }
 
-function lock() {
-  sessionStorage.removeItem('nexus_osint_unlocked');
-  document.getElementById('dashboard').classList.add('hidden');
-  document.getElementById('gate').classList.remove('hidden');
-  document.getElementById('passInput').value = '';
-  document.getElementById('passInput').focus();
+/* ---------- boot ---------- */
+function boot() {
+  let lsAvailable = false;
+  try { lsAvailable = !!window.localStorage; } catch (e) { lsAvailable = false; }
+  if (!lsAvailable) {
+    storageBlocked = true;
+  } else if (!probeStorage()) {
+    storageBlocked = true;
+  }
+  persisted = storageBlocked ? emptyState() : loadState();
+  if (storageBlocked) memoryState = persisted;
+  if (!window.location.hash) window.location.hash = "#/";
+  const h = window.location.hash.replace(/^#/, "") || "/";
+  route = (h === "/" || h === "/index" || h === "/vault" || h === "/doctrine") ? h : "/";
+  render();
+  initParticles();
+  if (clockTimer) clearInterval(clockTimer);
+  clockTimer = window.setInterval(function () {
+    const el = document.getElementById("clock");
+    if (el) el.textContent = fmtClock(new Date());
+  }, 30000);
 }
 
-document.getElementById('lockBtn').addEventListener('click', lock);
-
-// Check session
-if (sessionStorage.getItem('nexus_osint_unlocked') === '1') unlock();
-
-// Render
-let currentFilter = 'all';
-let searchTerm = '';
-
-function renderGrid() {
-  const grid = document.getElementById('grid');
-  grid.innerHTML = '';
-  categories.forEach(cat => {
-    if (currentFilter !== 'all' && currentFilter !== cat.id) return;
-    cat.tools.forEach(tool => {
-      if (searchTerm && !`${tool.name} ${tool.desc}`.toLowerCase().includes(searchTerm.toLowerCase())) return;
-      const card = document.createElement('a');
-      card.href = tool.url;
-      card.target = '_blank';
-      card.rel = 'noreferrer';
-      card.className = 'block p-4 bg-black/50 border border-slate-800 rounded card-glow transition-all duration-300 group relative overflow-hidden';
-      card.innerHTML = `
-        <div class="absolute left-0 top-0 bottom-0 w-1" style="background:${cat.color}"></div>
-        <h3 class="font-bold text-sm tracking-wide" style="color:${cat.color}">${tool.name}</h3>
-        <p class="text-xs text-slate-500 mt-1 leading-relaxed">${tool.desc}</p>
-        <div class="mt-2 text-[10px] text-[#60efff]/60 group-hover:text-[#00ff87] transition-colors">LAUNCH →</div>
-      `;
-      grid.appendChild(card);
-    });
-  });
-}
-
-document.getElementById('search').addEventListener('input', (e) => {
-  searchTerm = e.target.value;
-  renderGrid();
-});
-
-document.querySelectorAll('.filter-btn').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.filter-btn').forEach(b => {
-      b.classList.remove('border-[#00ff87]/40', 'text-[#00ff87]', 'bg-[#00ff87]/10');
-      b.classList.add('border-slate-600', 'text-slate-400');
-    });
-    btn.classList.remove('border-slate-600', 'text-slate-400');
-    btn.classList.add('border-[#00ff87]/40', 'text-[#00ff87]');
-    currentFilter = btn.dataset.cat;
-    renderGrid();
-  });
-});
-
-// Timer
-let startTime = Date.now();
-function startTimer() {
-  setInterval(() => {
-    const elapsed = Math.floor((Date.now() - startTime) / 1000);
-    const h = String(Math.floor(elapsed / 3600)).padStart(2, '0');
-    const m = String(Math.floor((elapsed % 3600) / 60)).padStart(2, '0');
-    const s = String(elapsed % 60).padStart(2, '0');
-    document.getElementById('sessionTimer').textContent = `${h}:${m}:${s}`;
-  }, 1000);
-}
-
-// Mouse for potential future attraction
-canvas.addEventListener('mousemove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; });
-</script>
-</body>
+boot();
+})();
+    </script>
+  </body>
 </html>

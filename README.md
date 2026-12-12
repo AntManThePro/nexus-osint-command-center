@@ -1,4 +1,6 @@
-# NEXUS OSINT Command Center — elite edition
+# NEX•US OSINT Command Center — elite edition
+
+A NEXperimental desk for the public record.
 
 **Live:** https://antmanthepro.github.io/nexus-osint-command-center/
 
@@ -76,7 +78,7 @@ SHA-256 of the new passphrase.
 The data, the lock, the storage, and every feature are the same — only the
 skin changed. The copper accent is gone; the neon green / cyan / pink /
 yellow identity from the original live build is back, with the drifting
-particle field, the gradient NEXUS wordmark, the session timer, the LIVE
+particle field, the gradient NEX•US wordmark, the session timer, the LIVE
 badge, and the filter pills. All six categories stay reachable. The two
 categories the original never had (Archives, Public Records) got their own
 accents, violet and rose. The particle canvas is sized for high-density
@@ -92,6 +94,6 @@ body copy.
 
 ## Fine print
 
-*Easter egg: click the "Nexus" wordmark in the header three times and the
+*Easter egg: click the "NEX•US" wordmark in the header three times and the
 desk gremlin will speak. It has filed zero reports about anyone, and it is
 very proud of that.*
